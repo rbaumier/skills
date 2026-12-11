@@ -108,7 +108,10 @@ and would plausibly contest — the ones that change what
 the user or a customer sees, or what runs automatically. Each in
 plain words a reader understands without the draft: what happens,
 then « sinon : » the alternative. No IDs, no field names, no jargon;
-skip the minor ones. Never ask about `ready-for-agent`: it is always
+skip the minor ones. Only the non-obvious ones: drop any decision
+the ask, the code, a convention or common sense already settles —
+one where the « sinon » is a choice nobody would make. No quota:
+zero or one is the usual count, never pad to fill a list. Never ask about `ready-for-agent`: it is always
 set. None → say so. The user
 edits or accepts in chat; apply edits to the draft file without
 re-scoping what was accepted. Nothing is created before this go, which includes the user validating the
