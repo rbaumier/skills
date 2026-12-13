@@ -13,11 +13,11 @@ esac
 # Codegen (`cargo run … --bin`), a quoted test identifier and a cited red or lint name no gate.
 gate=$(jq -r '.tool_input.prompt // empty' <<<"$input" |
   perl -pe 's/cargo +run\b[^`\n;&|]*--bin +[\w-]+//g; s/`[^`\s]*(?:::|\.(?:spec|test)\.)[^`\s]*`//g;
-    s/\b(?:merge-queue red: *|red at *)`[^`]*`//g; s/\bfails +(?:pnpm|cargo|vitest|nextest)\b[^.;,\n)]*//g; s/\bclippy(?:::| +)[a-z]+_[a-z_]+//g;
-    s/`[^`]*`[^.;,:()\n`—]{0,40}?\b(?:is|was)\s+(?:red|killed)\b//g; s/\brefused\s+`[^`]*`//g; s/\b(?:comply-workspace|comply|clippy)\s+findings?\b//g' | grep -oE \
+    s/\bred at *`[^`]*`//g; s/\bfails +(?:pnpm|cargo|vitest|nextest)\b[^.;,\n)]*//g; s/\bclippy(?:::| +)[a-z]+_[a-z_]+//g;
+    s/`[^`]*`[^.;,:()\n`—]{0,40}?\b(?:(?:is|was)\s+(?:red|killed)|fail(?:s|ed)|exited)\b//g; s/\brefused\s+`[^`]*`//g; s/\b(?:comply-workspace|comply|clippy)\s+findings?\b//g; s/\b[Dd]o not run\b[^.;\n]*//g; s/\bthe gate.s\s+`[^`]*`//g; s/\((?:comply-workspace|comply|clippy)\)//g; s/\bclippy\/check\b//g' | grep -oE \
   -e 'cargo +(check|clippy|nextest|test)' -e 'nextest +(run|r)([^[:alnum:]_]|$)' -e '-p +api([^-[:alnum:]_]|$)' \
   -e 'comply(-workspace)? +-' -e 'comply-workspace' -e 'clippy' \
   -e 'pnpm( +-C +[^ ]+)? +(check|test|lint)' -e 'vitest +(run|related)' | head -1)
 [ -z "$gate" ] && exit 0
-echo "Refused: the prompt names a gate (\`$gate\`). The brief owns each phase's gate scope: hand facts and the brief's path only. A merge-queue red sends the lot back to ship; a lesson that changes a gate goes to /reflect on the brief." >&2
+echo "Refused: the prompt names a gate (\`$gate\`). The brief owns each phase's gate scope: hand facts and the brief's path only. A lane red goes to a fix lot; a lesson that changes a gate goes to /reflect on the brief." >&2
 exit 2

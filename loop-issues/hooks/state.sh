@@ -50,7 +50,7 @@ case ${1:-} in
       [[ $f =~ /check-([0-9]+)\.log$ ]] && n=${BASH_REMATCH[1]} && ((n > k)) && grep -qE '^check: (green|red:)' "$f" && k=$n
     done
     lane_busy() { for p in $(pgrep -f '(^|[ /])ci/(check|e2e)( |$)'); do lsof -a -p "$p" -d cwd -Fn 2>/dev/null | grep -q -- '-lane$' && return; done; false; }
-    grep -q '^integration:' "$state" && ((k > 0)) && [ ! "$closing/close.md" -nt "$closing/check-$k.log" ] &&
+    grep -q '^closing:' "$state" && ((k > 0)) && [ ! "$closing/close.md" -nt "$closing/check-$k.log" ] &&
       ! grep -qE '^(slot 1|lane):.*\bclose\b.* since ' "$state" && ! lane_busy && echo "QA due: pass $k"
     mode=$(sed -n 's/^mode: //p' "$state")
     case $mode in
@@ -60,7 +60,11 @@ case ${1:-} in
         [ "$paused" = true ] && refuse "paused until $until"
         ;;
       drain)
-        grep -qE '^((slot [0-9]+|held): #|queued: )' "$state" && refuse draining
+        grep -qE '^(slot [0-9]+|held): #' "$state" && refuse draining
+        left=$(for n in $(sed -n 's/^queue: //p' "$state" | grep -oE '#[0-9]+'); do
+          grep -qE "^(done|skip): $n([^0-9]|$)" "$state" || printf ' %s' "$n"
+        done)
+        [ -z "$left" ] || refuse "undrained:$left"
         refuse drained
         ;;
     esac

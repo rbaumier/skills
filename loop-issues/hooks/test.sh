@@ -232,11 +232,6 @@ forge_issue 5 opened 'Bloquée par #7'
 expect deny "$check" '' issue gh g/p 5 "${sections[@]}"
 [ "$(cat "$tmp/reason")" = 'blocked by #7' ] || { echo "FAIL $group (fr): $(cat "$tmp/reason")" >&2; exit 1; }
 
-group=issue_integrated_blocker_passes
-LOOP_INTEGRATED='3 7' expect pass "$check" '' issue gh g/p 1 "${sections[@]}"
-LOOP_INTEGRATED='#3 #7' expect pass "$check" '' issue gh g/p 1 "${sections[@]}"
-LOOP_INTEGRATED='17' expect deny "$check" '' issue gh g/p 1 "${sections[@]}"
-
 group=issue_closed_blocker_passes
 forge_issue 7 opened 'Blocked by #70'
 forge_issue 70 closed
@@ -395,8 +390,8 @@ done
 [ -z "$(run_hook auto "ls $tmp/x-worktrees/issue-10/x")" ] || fail "issue-10 took issue-1's env"
 mkdir -p "$tmp/x-worktrees/slot-2" && echo FOO=baz >"$tmp/x-worktrees/slot-2.env"
 [ "$(run_hook auto 'echo "$FOO"' "$tmp/x-worktrees/slot-2")" = baz ] || fail "slot worktree"
-mkdir -p "$tmp/x-worktrees/loop-2026-10-15" && echo FOO=lp >"$tmp/x-worktrees/loop-2026-10-15.env"
-[ "$(run_hook auto 'echo "$FOO"' "$tmp/x-worktrees/loop-2026-10-15")" = lp ] || fail "integration worktree"
+mkdir -p "$tmp/x-worktrees/loop-2026-10-15-lane" && echo FOO=lp >"$tmp/x-worktrees/loop-2026-10-15-lane.env"
+[ "$(run_hook auto 'echo "$FOO"' "$tmp/x-worktrees/loop-2026-10-15-lane")" = lp ] || fail "lane worktree"
 
 group=gate_recreates_once
 expect pass "$slot" '' gate 'schema mismatch' "echo r >>$tmp/recreates; touch $tmp/migrated" \
@@ -516,6 +511,9 @@ expect deny "$state" '' tick "$tmp/state.md"
 printf '%s\n' 'mode: drain' 'slot 1: free' 'slot 2: free' >"$tmp/state.md"
 expect deny "$state" '' tick "$tmp/state.md"
 [ "$(cat "$tmp/reason")" = drained ] || fail "$(cat "$tmp/reason")"
+printf '%s\n' 'mode: drain' 'queue: #7 #8 #9' 'done: #7 ✅' 'skip: #9 — x' 'slot 1: free' >"$tmp/state.md"
+expect deny "$state" '' tick "$tmp/state.md"
+[ "$(cat "$tmp/reason")" = 'undrained: #8' ] || fail "$(cat "$tmp/reason")"
 printf '%s\n' 'slot 1: free' >"$tmp/state.md"
 expect pass "$state" '' tick "$tmp/state.md"
 
@@ -535,7 +533,7 @@ expect deny "$state" '' tick "$tmp/state.md"
 [ "$(cat "$tmp/reason")" = drained ] && grep -q '^lane: .* 🐢 20/15 min$' "$tmp/state.md" || fail "lane: $(cat "$tmp/state.md")"
 
 group=tick_qa_due_once_a_pass_is_over
-mkdir -p "$tmp/closing" "$tmp/x-lane" && printf '%s\n' 'mode: run' 'integration: loop/x' >"$tmp/state.md"
+mkdir -p "$tmp/closing" "$tmp/x-lane" && printf '%s\n' 'mode: run' 'closing: asked' >"$tmp/state.md"
 echo 'check: red: contract' >"$tmp/closing/check-3.log" && echo running >"$tmp/closing/check-4.log" && touch -t 202601010000 "$tmp/closing/check-3.log"
 printf '#!/bin/bash\ncat %s 2>/dev/null\n' "$tmp/lane.pid" >"$tmp/bin/pgrep" && chmod +x "$tmp/bin/pgrep"
 [ "$("$state" tick "$tmp/state.md")" = 'QA due: pass 3' ] || fail "no QA due after pass 3"
@@ -545,7 +543,7 @@ sleep 0.3
 kill "$(cat "$tmp/lane.pid")"; wait 2>/dev/null; rm "$tmp/lane.pid"
 echo "slot 1: #closing close loop-shipper since $(at -60) — $tmp/closing" >>"$tmp/state.md"
 [ -z "$("$state" tick "$tmp/state.md")" ] || fail "QA due beside its close"
-printf '%s\n' 'mode: run' 'integration: loop/x' >"$tmp/state.md" && touch "$tmp/closing/close.md"
+printf '%s\n' 'mode: run' 'closing: asked' >"$tmp/state.md" && touch "$tmp/closing/close.md"
 [ -z "$("$state" tick "$tmp/state.md")" ] || fail "QA due after its close.md"
 rm -r "$tmp/closing" "$tmp/x-lane" "$tmp/bin/pgrep"
 
@@ -627,9 +625,13 @@ for p in 'Report dir: /r/issue-1 — files: comply-triage.md, pack-1.md' 'cargo 
   expect pass "$guard" "$(spawn loop-builder "$p")"
 done
 expect pass "$guard" "$(spawn loop-mechanic 'cargo check --workspace --all-targets')"
+for p in 'Do not run cargo nextest' 'the merged `cargo test -p x` fails on main' '`comply --range` exited 2' 'ENOSPC in the rust clippy/check tail' "the gate's \`pnpm test\` passes" 'fix-22 (comply-workspace)'; do
+  expect pass "$guard" "$(spawn loop-builder "$p")"
+done
+expect deny "$guard" "$(spawn loop-builder 'Do not run the e2e; run `cargo test -p x`')"
 expect deny "$guard" "$(spawn loop-builder 'then TZ=UTC vitest run src/x.test.ts')"
 expect pass "$guard" "$(spawn loop-builder 'Fact: the widget vitest suite is red on x.test.tsx')"
-for p in 'merge-1.md (merge-queue red: `cargo check --workspace` finds no cache)' 'the queue stopped red at `pnpm -C apps/webapp check`.' \
+for p in 'the queue stopped red at `pnpm -C apps/webapp check`.' \
   'removing it fails pnpm check with TS2345) — an FP' 'incl. clippy disallowed_methods on Pool::begin: fix each'; do
   expect pass "$guard" "$(spawn loop-builder "$p")"
 done

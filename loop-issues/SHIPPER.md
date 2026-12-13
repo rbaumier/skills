@@ -59,9 +59,8 @@ Round `r ≥ 2`, before step 3: `git diff <pack-<r-1> sha>..HEAD >
    this branch's reversal. A rebase over files the base changed →
    the builder's compile check of the touched crates and packages, once
    (user, 2026-11-01); red → `BLOCKED` with its full log.
-1. No gate but comply, no test at `pack` (user, 2026-10-12): the builder's
-   merge queue checks the merge and the closing runs every test
-   (SKILL.md). Run only the
+1. No gate but comply, no test at `pack` (user, 2026-10-12): the
+   closing runs every test (SKILL.md). Run only the
    formatter check, the comply triage (above), and every generated
    client of Step 0 the diff reaches (regenerated, `git status` clean
    of it, or listed as a failure). `## Gates` says `pack: none`.
@@ -107,8 +106,7 @@ below is `deliver-<k>.md`, k = the attempt, never rewritten. Then:
    on an added line → `BLOCKED`.
 2. `git log origin/<base>..HEAD` = this task's commits only; more
    than one → `pack` step 0 (fetch, rebase), then squash. No gate, no QA here (user,
-   2026-10-15): the merge queue checks the merge
-   result, the closing runs the full gates and one QA for every lot.
+   2026-10-15): the closing runs the full gates and one QA for every lot.
 3. Push `agent/issue-<n>`, open the MR on `<base>`, title `(closes
    #<n>)`, body = `mr-description.md`, DRAFT in draft mode; `## Not
    converged` present → title prefix `[review not converged]`, its
@@ -117,23 +115,23 @@ below is `deliver-<k>.md`, k = the attempt, never rewritten. Then:
 4. Report `<report-dir>/deliver.md`: MR URL, comply verdict + FPs,
    pipeline state. End: `DELIVERED <deliver.md>`.
 
-## Phase `close` — the lane, on `<integration>`
+## Phase `close` — the lane, on `<default>`
 
 Your prompt hands the closing report dir, the lane worktree,
-the `integrated:` lines, the `ci/check` and flaky logs (none: no reds), the pass, `closing` once asked. No gate here.
+the `run-base:` line, the `ci/check` and flaky logs (none: no reds), the pass, `closing` once asked. No gate here.
 
 1. `<report-dir>/close.md`: from the logs, each red, its test, first
    error lines, trace path. None → says so.
-2. Test files of `origin/<default>` modified or deleted over
-   `origin/<default>...HEAD` (the test paths of `check.sh tests`, plus any
-   allowlist or baseline file a gate reads) → `## Tests modifiés` of
-   `close.md`, each with the lot that changed it: the closing MR
-   lists them for the human who merges it.
+2. The run's lots: each `agent/` branch merged over `<run-base>..HEAD`
+   whose `issue-<n>` report dir sits beside `<closing>`. Test files modified or deleted over that
+   range (the test paths of `check.sh tests`, plus any allowlist or
+   baseline file a gate reads) → `## Tests modifiés` of `close.md`,
+   each with the lot that changed it.
 3. **QA**, whatever the reds. The plan = `verifiers-only` on the Breaker maps of the lots' last `ship-<r>.md`
    that no GO, GO-PROVISIONAL or NO-GO `<closing>/qa/verdict-*.md` names yet (`QA: not run` lots add nothing), front lots first, one section per
    lot naming its issue, plus the rows the fix lots merged since the last verdict
-   touched and the BLOCKED rows of the last verdict naming each lot, once: a row BLOCKED twice stays a reservation. None: `breakers-only` on the lots already verified, least recently
-   broken first; none either, or `closing` in your prompt → end `CLOSED
+   touched and the BLOCKED rows of the last verdict naming each lot, once: a row BLOCKED twice stays a reservation. None, `closing` absent from your prompt: `breakers-only` on the lots already verified, least recently
+   broken first; else, or none either → end `CLOSED
    <close.md>`. Then,
    with `slot=~/.claude/skills/loop-issues/hooks/slot.sh`, each from
    `cd <worktree> && …`: `$slot qa-down <report-dir>/qa-stack.md`
@@ -171,7 +169,7 @@ never assume. `qa-down` runs on every exit of this phase, ABORTED
 verdict included.
 
 5. `GO-PROVISIONAL` is a GO for unverified rows and `pre-existing`
-   findings only: reservations → MR comment.
+   findings only: reservations → a note on their lot's MR.
 6. UI touched → captures per `PRESENTATION.md` § Captures on
    the running stack (paths named in each lot's ship.md), signed in with the
    local dev account the QA launch pack names — a local dev
@@ -180,15 +178,13 @@ verdict included.
    `PRESENTATION.md`, embed the returned markdown at the placement ship.md marks.
    THEN `slot.sh qa-down <report-dir>/qa-stack.md`: exit 2 names a
    port still held, written in `deliver.md`.
-7. Open the MR `<integration>` → `<default>` (push nothing: its head
-   is the sha `ci/check` certified), title `loop <date>: <k> lots`, body
-   per `PRESENTATION.md`, kept in `<report-dir>/mr-body.md`: one section per lot, headed `### #<n>` (its MR, its
-   `mr-description.md` summary, its `à valider :` bullets verbatim, keyword, `Closes #<n>` or `Refs #<n>`), the `## Tests
-   modifiés` of close.md; DRAFT in draft mode. Beside it, `<report-dir>/a-trancher.md`, opening with `## Décisions attendues` (each `done: #<n> ❓` or `❌` line of `../state.md` and each `hors dépôt … avant la prod/release` line of the lots' `mr-description.md` and `ship-*.md`, one line with the reco), then `#n titre — question — reco` in plain words: each
-   `../issue-*/decision.md`, each `à valider` on money, billing or production data, when ../engagements.md exists, each à valider that moves or replaces a component the issue names, or that settles a point left open there.
-   Read the pipeline once; red → `deliver.md` names the job and its
+7. Write `<report-dir>/mr-body.md` per `PRESENTATION.md`: one section per lot, headed `### #<n>` (its MR, its
+   `mr-description.md` summary, its `à valider :` bullets verbatim, captures, its `## Tests
+   modifiés` lines of close.md); post each section as a note on its lot's MR. Beside it, `<report-dir>/a-trancher.md`, opening with `## Décisions attendues` (each `done: #<n> ❓` or `❌` line of `../state.md` and each `hors dépôt … avant la prod/release` line of the lots' `mr-description.md` and `ship-*.md`, one line with the reco), then `#n titre — question — reco` in plain words: each
+   `../issue-*/decision.md`, each `à valider` on money, billing or production data, when ../engagements.md exists, each à valider that moves or replaces a component the issue names, or that settles a point left open there; any other `à valider` stays in its MR note, never here.
+   Read the pipeline of `<default>`'s head once; red → `deliver.md` names the job and its
    first error lines.
-8. Report `<report-dir>/deliver.md`: MR URL, gates, QA verdict,
+8. Report `<report-dir>/deliver.md`: notes posted, gates, QA verdict,
    captures, pipeline state. End: `DELIVERED <deliver.md>`.
 
 `git fetch origin <default>` and the `git rev-parse origin/<default>`

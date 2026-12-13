@@ -1,6 +1,6 @@
 ---
 name: loop-issues
-description: Standing implementation loop — autonomously implement the issues the invocation names (and those the loop creates), nothing else. Per issue — an opus builder in fresh phases (contract of shapes, build slices, ship), one opus contract review before any code, a sonnet shipper for pack and deliver (comply triage, MR), opus review rounds (ponytail-review + quality-bar-review) judged on unpaid shapes until convergence (cap 3), push as draft, merge into the run's integration branch after a workspace check, repeat; once that scope is drained or on « clos la loop », a lane runs the full gates, the touched e2e ×3 and a sonnet QA on that branch until green, then one MR to the default branch.
+description: Standing implementation loop — autonomously implement the issues the invocation names (and those the loop creates), nothing else. Per issue — an opus builder in fresh phases (contract of shapes, build slices, ship), one opus contract review before any code, a sonnet shipper for pack and deliver (comply triage, MR), opus review rounds (ponytail-review + quality-bar-review) judged on unpaid shapes until convergence (cap 3), push as draft, merge into the default branch, repeat; once that scope is drained or on « clos la loop », a lane runs the full gates, the touched e2e ×3 and a sonnet QA on the default branch until green.
 ---
 
 # Loop orchestrator
@@ -20,11 +20,10 @@ one. A spawn prompt hands facts and the
 brief's absolute path, never a paraphrase of it — and never rewrites a
 phase's gate scope: the brief decides it (the builder checks its
 crates and writes its contract's tests without running them, `pack`
-and `deliver` run comply only, a lot's merge into `<integration>`
-runs the launch pack's merge command, and every other test, the full gates
-and QA run on `<integration>`, in the lane (e2e-only REWORK: step 3), § Closing).
+and `deliver` run comply only, a lot merges with no gate, and every
+other test, the full gates and QA run on `<default>`, in the lane (e2e-only REWORK: step 3), § Closing).
 `hooks/spawn-guard.sh` refuses a phase prompt
-that names a gate. A merge-queue red sends its lot back to `ship`; it
+that names a gate. A lane red goes to a fix lot (§ Closing); it
 never widens the next lots' gates — a lesson that would goes to
 `/reflect` on the brief.
 
@@ -40,7 +39,7 @@ explicit `model` overrides the pin), `name` = `i<n>-<phase>` (the tool takes
 | contract reviewer | `loop-contract-reviewer` | opus 5.5 · medium | you, ONCE per issue | — |
 | shipper (`pack`, `deliver`, `close`, `publish`) | `loop-shipper` | sonnet 5.5 · medium | you, once per phase | 15 |
 | code reviewer | `loop-reviewer` | opus 5.5 · medium | you, once per round | 10 |
-| mechanic (tests of the closed list, codegen, brakes, the queue head's merge) | `loop-mechanic` | sonnet 5.5 · medium | you, after a `build <k>` that lists tasks, on a brake, at the queue head | 10 |
+| mechanic (tests of the closed list, codegen, brakes, a merge conflict) | `loop-mechanic` | sonnet 5.5 · medium | you, after a `build <k>` that lists tasks, on a brake, on a merge conflict | 10 |
 | QA executor (lane) | `loop-qa` | sonnet 5.5 · medium | you, on `QA-READY` | — |
 | mockup pass | `loop-mockup` | opus 5.5 · medium | you, once per front lot | 10 |
 
@@ -99,18 +98,12 @@ previous run's Step 0 — repo docs/config only (CLAUDE.md, `package.json` scrip
   It is a superset of the trio, so it REPLACES the trio at the
   closing (§ Closing); none → the trio is the closing's gate.
 - **Mode** — `loop-issues: automerge` documented in the repo →
-  **autonomous** (labels, merges into `<integration>`, the closing
-  MR merged once green); else **draft**: never write queue labels,
+  **autonomous** (labels, merges into `<default>`); else **draft**: never write queue labels,
   never merge, every MR opens as a draft.
-- **Integration branch** — `<integration>` = the `integration:` line
-  of `state.md`; none → `loop/<UTC date>`, created from
-  `origin/<default>` (`git push origin
-  origin/<default>:refs/heads/loop/<date>`) and written there. Every
-  lot builds on it and its MR targets it (`<base>` below means
-  `<integration>`, or the stacked MR's branch); nothing reaches
-  `<default>` but the closing MR. It lives in its own worktree
-  `<worktrees dir>/loop-<date>` (env `loop-<date>.env` = slot 1's), created at the first merge and kept
-  until the closing merges.
+- **Run base** — `<run-base>` = the `run-base:` line of `state.md`,
+  written at the run's first merge: its merge commit's first parent. Every lot builds
+  on `<default>` and its MR targets it (`<base>` below means
+  `<default>`, or the stacked MR's branch).
 - **Commitments** — when `origin` is `rbaumier/accior-private-gpt`, resolve `<root>` as the parent of the directory holding the main checkout (`git rev-parse --path-format=absolute --git-common-dir`, two levels up from its `.git`). `<report-root>` is `<root>/loop-reports`, never `loop-<n>`, and each lot's `<report-dir>` is `<report-root>/issue-<n>`. If `<root>/contexte/engagements.md` or `<report-root>/engagements.md` is missing, stop before any spawn.
 - **Worktree wiring** — deps, `.env`, codegen a fresh worktree needs.
   Rust: `CARGO_TARGET_DIR` stays unset, in every spawn and every
@@ -170,8 +163,8 @@ previous run's Step 0 — repo docs/config only (CLAUDE.md, `package.json` scrip
   in the next lot (§ Rules); meanwhile its step runs without it.
 - **Slot env hook** — `hooks/slot.sh env` is registered as a
   PreToolUse Bash hook in `~/.claude/settings.json`: a command that
-  names `…-worktrees/slot-<s>` (or `loop-<date>`), or runs from it, gets
-  `<worktrees dir>/slot-<s>.env` (`loop-<date>.env`) sourced first (path written
+  names `…-worktrees/slot-<s>` (or `loop-<date>-lane`), or runs from it, gets
+  `<worktrees dir>/slot-<s>.env` (`loop-<date>-lane.env`) sourced first (path written
   literally, `~/` or `$HOME/` admitted). The hook makes no permission
   decision: the rewritten command meets the session's own policy. No
   agent re-sources the slot's env; a slot command no path ties to its
@@ -185,7 +178,7 @@ previous run's Step 0 — repo docs/config only (CLAUDE.md, `package.json` scrip
   A `state.md` with lots in flight → resume them at their phase
   before selecting anything, its `mode:`, `planned:` and `done:`
   kept, its `stopped:` line dropped; none, or no lot in flight → a
-  new run (`integration:`/`integrated:`/`lane-head:` survive until the closing merges; `closing: asked` kept → `mode: drain`): `mode: run`, `planned: <N> (+0)`, N = the lots this run
+  new run (`run-base:`/`lane-head:` survive until the closing ends; `closing: asked` kept → `mode: drain`): `mode: run`, `planned: <N> (+0)`, N = the lots this run
   plans, `queue:` = the run's scope (step 1), no `done:` or `stopped:` line.
 
 ## The loop
@@ -194,8 +187,8 @@ previous run's Step 0 — repo docs/config only (CLAUDE.md, `package.json` scrip
 tick <state.md>`: it marks 🐢 every phase over its budget, prints
 `QA due: pass <k>` once that lane pass is over (verdict line, no gate left in the lane worktree) with no `close` run or running
 for it (§ Closing step 3: that spawn first), then reads the mode. Exit 2 `paused until <time>` → no spawn at all;
-`draining` → phases of lots in flight and the lane only, no new lot; `drained` →
-the closing when `state.md` holds `integrated:` lines (§ Closing), else
+`draining` → phases of lots in flight and the lane only, no new lot; `undrained: <#n…>` → those issues only, selected (step 1), or a `skip: #n — <reason>` line each (the user's « clos la loop »); `drained` →
+the closing when `state.md` holds a `run-base:` line (§ Closing), else
 the loop stops like the disk stop below, `stopped: drained`. Exit 1
 (an unreadable time) → one line `🐢 <its stderr>`, stop. The
 pause ends by itself: past its time, the next tick passes and the
@@ -238,9 +231,8 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    name as `blocked by` first, then the one naming the most files, then
    lowest IID; one whose files a lot in flight touches only when
    nothing else remains. Scope drained → the closing. Draft mode: skip
-   candidates with an MR from an `agent/issue-<n>` branch open or merged
-   into `<integration>`, or on the skip list. Each queue candidate then runs, with
-   `LOOP_INTEGRATED` = the issue numbers of the `integrated:` lines,
+   candidates with an MR from an `agent/issue-<n>` branch open or merged,
+   or on the skip list. Each queue candidate then runs
    `~/.claude/skills/loop-issues/hooks/check.sh issue <gh|glab>
    <project> <n> <Template sections…>`; exit 2 → `#<n> — <its
    stderr>` (`blocked by #N`, `outside template`) in the skip list of
@@ -248,8 +240,8 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    selection and report its stderr, nobody skipped. These lines are rewritten at every
    selection, except a step-3 `blocked by #<m>` line: it survives and
    skips its issue in both modes while #m is open (#m's state read as
-   `check.sh issue` reads a blocker). A closed or `integrated:` blocker frees its issue. None, no lot in a
-   slot or `held:`, and `integrated:` lines → the closing (§ Closing);
+   `check.sh issue` reads a blocker). A closed blocker frees its issue. None, no lot in a
+   slot or `held:`, and a `run-base:` line → the closing (§ Closing);
    else end your turn, the watchdog re-polls.
 
 2. **Lock** — write `<report-dir>/issue.md` (title, body, labels): every
@@ -280,7 +272,7 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
      Rewrite contract.md in place: keep `Besoin`; redo `Formes`, `Réutilise`, `Tests`, `Tranches` for that simpler solution. Add `## Simplification`, one line per thing dropped — what, and the property it costs; no acceptance criterion, constraint, table row (oracle included), `B<k>`'s test (front lot: its `e2e/` one) or element of the validated mockup of the issue may be dropped. End with the same `CONTRACTED <contract.md>` line.
      ```
      → `CONTRACTED`. Then check `Formes`, a closed `Tests` list,
-     `Tranches`, and run, in `<main-repo>`, `LOOP_BASE=origin/<integration>
+     `Tranches`, and run, in `<main-repo>`, `LOOP_BASE=origin/<default>
      ~/.claude/skills/loop-issues/hooks/check.sh contract <contract.md>`
      before either path below: exit 2 → `contract` once more, handed
      its stderr; a second exit 2 → step 5. No
@@ -294,7 +286,7 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
      shared file costs one rebase, an idle slot costs a lot (user,
      2026-10-19: « c'est pas grave si il y a des fichiers en commun,
      il faut toujours 3 agents »). The lot always builds on
-     `<integration>`.
+     `<default>`.
      When `<report-dir>/../engagements.md` exists, the contract review always runs. `CONTRACT-STOP <path>` sends the lot to step 5, never back to `contract` and never to `build 1`.
      One slice under ~150 changed lines and no new table, route or
      dependency in `Formes`, or a lot touching only tests, → `build 1`, no contract review: small
@@ -362,12 +354,10 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    Non-conforming → SendMessage the shipper ONCE with the missing
    items; still non-conforming → step 5. Cap-hit review →
    confirm draft + findings comment, never merge, cleanup.
-   Autonomous → the lot is `READY` and enters the merge queue below;
-   once merged into `<integration>`, confirm the source branch
-   removed and append `integrated: #<n> !<mr> <report-dir>` to
-   `state.md`. The issue stays open, `picked-by-agent`, until the
-   closing MR merges (only a merge into `<default>` closes it).
-   Both modes, as the lot leaves its slot (queued or draft) and at step 5, the whole block (`mbx` line included): clean up
+   Autonomous → § Merge below; once merged, confirm the source branch
+   removed and its `Closes #` target closed, its `picked-by-agent` /
+   `needs-triage` dropped.
+   Both modes, as the lot leaves its slot (merged or draft) and at step 5, the whole block (`mbx` line included): clean up
    behind the issue — everything it created, nothing else.
    ```bash
    wt=$(git -C ../<repo>-worktrees/slot-<s> rev-parse --show-toplevel)
@@ -396,29 +386,19 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    `git worktree list` and the `pg_database` listing showing nothing
    of issue `<n>` left; what remains is named in the summary line.
 
-   **Merge queue** (autonomous; draft mode only on "merge les drafts")
-   — you hold it, FIFO, in `state.md`. A lot enters only once step 4
-   is verified: verification happens before the merge task, never
-   inside it. It leaves its slot for a `queued: #<n> !<mr> <sha> —
-   <report dir>` line, and the slot selects the next issue: the merge
-   runs in the integration worktree, never the slot's. The head is
-   ONE `loop-mechanic`, in `<worktrees dir>/loop-<date>` (created on
-   first use, detached), with this closed task:
-   1. The newest `<report dir>/review-*.md` says `MERGEABLE` (else
-      `BLOCKED`, no merge); then the launch pack's merge command on the MR, foreground,
-      `tee <report dir>/merge.log | tail -40`, through `slot.sh gate` when the launch pack names a
-      schema signal: it merges `origin/<integration>` into the head,
-      judges it, merges the MR pinned on that sha → `DONE <merged sha>`.
-   2. A conflict where both sides only add lines (lists, tests,
-      dashboard panels) → `git checkout --detach <head sha> && git
-      merge origin/<integration>`, keep both sides, commit, push
-      `HEAD:agent/issue-<n>`, step 1 again. Any other refusal →
-      `BLOCKED` with it, no merge.
-   A `BLOCKED` head leaves the queue and goes back to `ship` with
-   `merge.log`. The next head's task is in flight before the relay
-   line.
+   **Merge** (autonomous; draft mode only on "merge les drafts") —
+   once step 4 is verified and the newest `<report dir>/review-*.md`
+   says `MERGEABLE`, you run the launch pack's merge command on the
+   MR, pinned on the verified head sha, merge commit, no gate, output
+   to `<report dir>/merge.log`; the MR not read back `merged` → one
+   `🐢` line naming it. A conflict the forge
+   reports → ONE `loop-mechanic` in the slot: `git merge
+   origin/<default>` into the head; both sides only add lines (lists,
+   tests, dashboard panels) → keep both, commit, push
+   `HEAD:agent/issue-<n>`, `DONE <sha>`, merged pinned on it; any
+   other conflict → `BLOCKED`, back to `ship` with `merge.log`.
 
-   **Registry and audit.** On `DONE`, run `~/.claude/skills/loop-issues/hooks/state.sh merged
+   **Registry and audit.** On the merge, run `~/.claude/skills/loop-issues/hooks/state.sh merged
    <report-root>/constats.md <n> <report-dir>`: each line of the lot's
    `## Constats non payés` becomes `- [ ] #<n> <path:line> — <constat>
    — <raison>`, once, then `merged #<n>`. The registry sits beside
@@ -426,7 +406,7 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    appends `audited`, which resets the merge count to zero.
    `audit due` → ONE `loop-mechanic`: the audit of the `[ ]` entries
    only (the full suite runs in the lane). An entry whose finding is
-   gone from `origin/<integration>` (judged on its content, the line
+   gone from `origin/<default>` (judged on its content, the line
    drifts) → `[x] … — absent @<sha>`, never filed. An entry whose
    `<path:line> — <constat>` matches one already closed `— #<m>` →
    `[x] … — déjà #<m>`, never filed. The rest, grouped by related
@@ -457,7 +437,7 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    Other: autonomous → `ready-for-agent` + `agent-failed`; draft →
    skip list.
 
-6. **Relay** — at EVERY transition (phase to phase, verify to queue,
+6. **Relay** — at EVERY transition (phase to phase, verify to merge,
    one issue to the next), the next spawn is in flight BEFORE the
    summary line. No sub-orchestrator, no per-slot orchestrator: a
    child's notification never resumes a subagent (§ Agents). Summary
@@ -488,13 +468,13 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
 
 ## Closing
 
-Steps 2-4 are the **lane**: after step 1 only, passes
-on `<integration>`'s head, holding no slot (its fix
+Steps 2-4 are the **lane**: once `closing:` is written, passes
+on `origin/<default>`'s head, holding no slot (its fix
 lots take their own), in `<worktrees dir>/loop-<date>-lane` (env:
 slot 1's, written with it), each phase in flight on a `lane:` line of `state.md` (a
-slot line's format). One pass at a time: at a merge's `DONE` or a lane
+slot line's format). One pass at a time: at a merge or a lane
 notification, once the pass's verdict is in and `tick` prints no `QA due`, a merge
-past `lane-head:` → 2 (merges meanwhile join that pass); none → 3
+past `lane-head:` before a pass has played → 2 (merges meanwhile join that pass); else → 3
 again with no log (closing: → 5), unless it ended `CLOSED`. The lock held by another
 run's stack → the pass waits for it, never a brake, `lane: waiting` in
 its `state.md`; while a `state.md` beside this one holds that line, no
@@ -505,16 +485,12 @@ end of the queue, sets `mode: drain`
 and `closing: asked` in `state.md`. Once `tick` reads `drained`, the
 closing holds slot 1 as lot `#closing` (`slot 1: #closing <phase>
 <agent> since <time> — <report-root>/closing`), so `tick` reads
-`draining` and lets its phases and its fix lots run: 1, then the
-lane's passes until 5:
+`draining` and lets its phases and its fix lots run: the lane's
+passes until 5:
 
-1. ONE `loop-mechanic`, integration worktree: merge
-   `origin/<default>`, push. Conflict → a fix lot of 4, handed the
-   conflict list.
 2. You, in the lane worktree: `slot.sh qa-down <closing>/qa-stack.md`,
-   `git fetch origin && git switch --detach origin/<integration>`,
-   `lane-head: <its sha> <the previous one>` (none: `git merge-base
-   origin/<default> HEAD`), then, launch pack's closing env, `hooks/slot.sh
+   `git fetch origin && git switch --detach origin/<default>`,
+   `lane-head: <its sha> <the previous one>` (none: `run-base:`), then, launch pack's closing env, `hooks/slot.sh
    env-check ci/check` (exit 2 names the unset: a brake), then
    `ci/check`, at its exit `ci/e2e HEAD <the e2e specs added or
    modified over lane-head:'s range> --repeat-each 3` (none: skipped),
@@ -523,9 +499,9 @@ lane's passes until 5:
    Monitor (`timeout_ms` 1200000, re-armed at expiry, TaskStop at the
    pass's verdict, `CLOSED` or replay): `hooks/reds.sh <closing>/reds-<pass>.seen <lane worktree>/e2e` on both
    logs and `<closing>/qa/reds-<pass>.md`; each event → 4 at once. Either log without
-   its result line (`check: green`/`check: red:`, Playwright's summary) = refusal: brake (§ Slowness), replay 2.
+   its result line (`check: green`/`check: red:`, Playwright's summary), or a tier red naming no test (disk, env), = refusal, not a played pass: brake (§ Slowness), replay 2.
 3. Green or red → `loop-shipper` `close`, handed both logs, the
-   `integrated:` lines, N = slots the run used (≥ 1), the pass,
+   `run-base:` line, N = slots the run used (≥ 1), the pass,
    `closing` once asked:
    - `QA-READY <qa-handoff.md>` → `loop-qa` (handed `qa/reds-<pass>.md`) → verdict.
      At the verdict, `merge-gate.sh --dry-run` (step 5's arguments): per `without its mockup pass` line,
@@ -539,29 +515,26 @@ lane's passes until 5:
    `in-lot` row of a verdict against its lot's criterion, any severity,
    or of a `mockup-*.md` → fix lots IN PARALLEL, grouped
    by spec (Rust: crate; NO-GO: lot section; a red whose group has a
-   lot in flight: the next pass's lot, its fix likely shared), `#closing-fix-<k>`, `<k>`
+   lot in flight: a lot once that one merges, its fix likely shared), `#closing-fix-<k>`, `<k>`
    across passes, each at `ship` at once in its own slot (step 2's env
    file, BUILDER.md slice 1's worktree), branch
-   `agent/closing-fix-<k>` from `origin/<integration>`, report dir
+   `agent/closing-fix-<k>[-<run>]` (`<run>` holds a letter) from `origin/<default>`, report dir
    `<closing>/fix-<k>` with `issue.md` = its rows (`merge-gate.sh` reads them; a gate red: its line), `contract.md` = `## Tests modifiés`; handed
    paths and row ids (`<file stem>:<row>`), no row text (tests: BUILDER.md § ship). Pack (test
-   guard), review (MERGEABLE: its `ship` fixes nothing more, its minors and nits under `## Constats non payés`, no new round), deliver, merge queue like any round; step 4 checks
+   guard), replay (below; red → `ship`, no review), review handed `replay.log` (MERGEABLE: its `ship` fixes nothing more, its minors and nits under `## Constats non payés`, no new round), deliver, merge like any lot; step 4 checks
    MR, reviewer, disposition table and a `replay.log` showing the handed rows green on the branch (and the new tests red before the fix) only (none: back to that replay). A fix lot replays once only its
-   handed red rows (e2e: its specs on its branch, `--repeat-each 3` when named unstable), and its new tests once on `origin/<integration>` before the fix (green there = not a fix), before deliver — ONE `loop-mechanic`, each exact command teed to `<report dir>/replay.log` (pre-fix run first), never the builder (its hook refuses) — never the full gate nor the e2e tier; no bisect, no retry: an unstable red is a red, its cause paid.
-   No cap on passes. Fix lot failed, not converged, or every row
+   handed red rows (e2e: its specs on its branch, `--repeat-each 3` when named unstable), and its new tests once on `origin/<default>` before the fix (green there = not a fix), before deliver — ONE `loop-mechanic`, each exact command teed to `<report dir>/replay.log` (pre-fix run first), never the builder (its hook refuses) — never the full gate nor the e2e tier; no bisect, no retry: an unstable red is a red, its cause paid.
+   One played pass: its reds are paid by their fix lots' replays alone. Fix lot failed, not converged, or every row
    refuted (no MR) → 🐢 naming it, closing waits for the user, except a refuted mockup gap, one without a validated mockup, or an issue rewritten after its lot:
-   `/issue` (`needs-triage`), `<row id> → #<m> <its url>` in `qa/deferred.md`, closing goes on. No fix reaches `<integration>` outside this path.
-5. Green on `origin/<integration>`, no fix lot in flight, + (GO, GO-PROVISIONAL or CLOSED) → `publish` → `DELIVERED`, MR
-   `<integration>` → `<default>`. Autonomous → ONE `loop-mechanic`:
-   `merge-gate.sh <closing report-dir> origin/<default> <head sha>
-   <Frontend app dirs>`, certifying status green on that sha, merge
-   PINNED. `BLOCKED`: conflict → 1;
-   status or gate → 2; `in-lot … unpaid` → 4, or the user's own word → `qa/waived.md`, one row id per line (a waived gate red: at once a fix lot of 4 rewrites that test to the waiver's terms, e.g. a provider's documented refusal accepted where the waiver names it, the rest strict; never a skip, never an edited gate); `audit due` → the audit (§ Registry); `without review` → its review; `without a capture` → `publish` again; `without its mockup pass` → its `loop-mockup`.
-   Then the mechanic closes each `Closes #` target still open (`glab`, note « Fusionné dans <default> (!<mr>) ») and drops its `picked-by-agent` / `needs-triage`, never waiting on the forge; then delete `<integration>` (remote branch, worktree,
-   gates model: step 4's drop, `wt` = that worktree, the lane's too; QA database of
-   `qa-stack.md`), the `integration:`/`integrated:`/`closing:`/`lane-head:` lines,
-   free slot 1. Draft → MR stays draft, the user merges. Summary line
-   `🏁 <integration> → <default> (!<mr>), <k> lots`, then `<closing>/a-trancher.md` (`publish` writes it) pasted whole, plus each « corriger / accepter » criterion the loop settled, and `Décidé` lines; a defect named there is already an issue (step 4's audit), classed as the verdict classes it (in-lot / pre-existing), never written as fixed while its fix is off `<default>`. `ci/publish`,
+   `/issue` (`needs-triage`), `<row id> → #<m> <its url>` in `qa/deferred.md`, closing goes on. No fix of the closing reaches `<default>` outside this path.
+5. The played pass green, or each of its reds in a merged fix lot or `qa/deferred.md`, no fix lot in flight, + (GO, GO-PROVISIONAL or CLOSED) → `publish` → `DELIVERED`.
+   Then you run `merge-gate.sh <closing report-dir> <run-base> <origin/<default> sha>
+   <Frontend app dirs>`. `BLOCKED`:
+   a gate red → 4; `in-lot … unpaid` → 4, or the user's own word → `qa/waived.md`, one row id per line (a waived gate red: at once a fix lot of 4 rewrites that test to the waiver's terms, e.g. a provider's documented refusal accepted where the waiver names it, the rest strict; never a skip, never an edited gate); `audit due` → the audit (§ Registry); `without review` → its review; `without a capture` → `publish` again; `without its mockup pass` → its `loop-mockup`.
+   Then delete the lane worktree (gates model: step 4's drop, `wt` = that worktree; QA database of
+   `qa-stack.md`), the `run-base:`/`closing:`/`lane-head:` lines,
+   free slot 1. Summary line
+   `🏁 <default> @ <that sha>, <k> lots`, then `<closing>/a-trancher.md` (`publish` writes it) pasted whole, plus each « corriger / accepter » criterion the loop settled, and `Décidé` lines; a defect named there is already an issue (step 4's audit), classed as the verdict classes it (in-lot / pre-existing), never written as fixed while its fix is off `<default>`. `ci/publish`,
    `ci/deploy`: user's go only, after that 🏁.
 
 ## Slowness is yours
@@ -617,14 +590,11 @@ needed>`, never buried in a relay line. Every brake handled is one line `🔧 <c
   found at contract stacks on it (step 3).
   Autonomous: never stacks; an undeclared one is waited for at
   selection too (`blocked by #<m>`, step 1) until it merges, then
-  the lot builds on `<integration>`.
-- Never push to the default branch; only the closing MR merges into
-  it, never with the certifying gate (or the trio) red, on a sha it
-  did not certify, or without QA GO when a map exists. Into `<integration>`, only the
-  merge queue head merges, after its check, and never a lot with
-  comply beyond listed FPs, an unpaid shape or a review not
-  converged. A pipeline pending or red does NOT hold a merge whose
-  local gate is green. "Merge the drafts" covers only this session's MRs;
+  the lot builds on `<default>`.
+- Never push to the default branch; only a lot's MR merges into it
+  (§ Merge), never with comply beyond listed FPs, an unpaid shape or
+  a review not converged. A pipeline pending or red does NOT hold a
+  merge. "Merge the drafts" covers only this session's MRs;
   a `[… not converged]` one, or another session's, is named back and needs its own yes.
 - A fix to the repo's environment docs (the verify skill, a launch
   pack line) found during the loop never opens its own MR: agents
@@ -632,7 +602,7 @@ needed>`, never buried in a relay line. Every brake handled is one line `🔧 <c
   that repo, listed under the MR's écarts.
 - **No phase of this loop ever opens an issue on the forge** (the
   red-pipeline issue of step 1 and the periodic audit's grouped drafts,
-  § Merge queue, go through the /issue publisher, labelled
+  § Merge, go through the /issue publisher, labelled
   `needs-triage`). The
   queue grew by 101 issues in three days because every phase filed
   its leftovers (user, 2026-09-24: "je croyais que tu arrêtais d'en
