@@ -112,7 +112,7 @@ with this prompt:
 > stop`, reply ⏹ + `💡 /reflect — miner ce run`. Else run
 > `~/.claude/skills/loop-issues/hooks/state.sh tick <state.md>`:
 > `paused until …` → reply ⏸ alone; `drained` → the closing when
-> `integrated:`, else the stop (SKILL.md § The loop); `draining` → all below but step 1. Else ListAgents:
+> `run-base:`, else the stop (SKILL.md § The loop); `draining` → all below but step 1. Else ListAgents:
 > any agent of this loop, or its background `ci/check` or `ci/e2e` (log growing), running → reply ⏳ — but a
 > second consecutive ⏳ with no new side effect from it (commit, push,
 > report file, forge note) → it stalled: § Fall-through. Else a
@@ -138,7 +138,7 @@ the next spawn of the slot, so a finished phase never ages; `planned: <N>
 loop creates appended; one `done: #<n> <summary line>[ rework]` per finished lot
 (SKILL.md step 6); the skip list; a `held: contract #<n> — <disk reason>`
 or `stopped: <disk|model|drained> — <reason>` line (SKILL.md § The
-loop, Step 0); `integration:`, `integrated:`, `queued:`, `closing:`, `lane:`, `lane-head:`; the Step 0 facts path — nothing else: brakes and
+loop, Step 0); `run-base:`, `closing:`, `lane:`, `lane-head:`; the Step 0 facts path — nothing else: brakes and
 history go to `freins.md`. A compaction, or a fire answered
 `Prompt is too long`, means the session is spent: the user's next
 `/loop-issues` in a fresh session resumes from `state.md`, so it is

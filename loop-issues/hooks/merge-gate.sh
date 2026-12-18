@@ -23,8 +23,10 @@ done
   word=${word%.}
 }
 root=$report/..
-# The lots this range merged, by report dir name: issue-<n>[-t<k>], fix-<k>.
-merged=$(git log --format=%s "$base..$head" | sed -nE "s#.*agent/(closing-)?([A-Za-z0-9-]+)'.*#\2#p; s#^Merge closing-(fix-[0-9]+) into .*#\1#p")
+# The lots this range merged, by report dir name: issue-<n>[-t<k>], fix-<k> (branch closing-fix-<k>-r<n>, report root loop-<n>).
+# Any other closing-fix branch, unsuffixed included, is another run's.
+own=$(basename "$(cd "$root" && pwd)") own=-r${own#loop-}
+merged=$(git log --format=%s "$base..$head" | sed -nE -e "/agent\/closing-fix-[0-9]+(-[^']*)?'/{/$own'/!d;}" -e "s#.*agent/closing-(fix-[0-9]+)(-[a-z0-9]*[a-z][a-z0-9]*)?'.*#\1#p" -e t -e "s#.*agent/(closing-)?([A-Za-z0-9-]+)'.*#\2#p" -e "s#^Merge closing-(fix-[0-9]+) into .*#\1#p")
 merged_lot() { local d=${1%/}; grep -qx "${d##*/}" <<<"$merged"; }
 # Every in-lot row of every verdict and mockup pass, <file stem>:<row>, is paid by one fix lot
 # citing it merged into the head, waived by the user, or deferred to an open needs-triage issue.
@@ -47,13 +49,13 @@ deferred() {
 }
 for f in "$report"/qa/verdict-*.md "$report"/qa/mockup-*.md; do
   [ -f "$f" ] || continue
-  for row in $(awk -F'|' -v s="$(basename "$f" .md)" '$4 ~ /in-lot/ { gsub(/ /, "", $2); print s ":" $2 }' "$f"); do
+  for row in $(awk -F'|' -v s="$(basename "$f" .md)" '$4 ~ /in-lot/ && $2 !~ /</ { gsub(/ /, "", $2); print s ":" $2 }' "$f"); do
     [ "$f" = "$verdict" ] && paid_rows=$((paid_rows + 1))
     { grep -qx "$row" "$report/qa/waived.md" 2>/dev/null || deferred "$row"; } && continue
     k='' paid=''
     for lot in $(grep -lw -- "$row" "$report"/fix-*/issue.md 2>/dev/null); do
       k=${lot%/issue.md} k=${k##*/fix-}
-      git log --format=%s "$base..$head" | grep -q "closing-fix-$k'" && paid=1 && break
+      merged_lot "fix-$k" && paid=1 && break
     done
     [ -n "$paid" ] ||
       block "in-lot $row unpaid in $head (fix lot ${k:-none}); the user's own word → $report/qa/waived.md; a deferral → $report/qa/deferred.md (\`<row> → #<m> <issue url>\`, open, needs-triage)"

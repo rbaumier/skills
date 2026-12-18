@@ -6,7 +6,7 @@ case $(jq -r '.tool_input.subagent_type // empty' <<<"$input") in
   loop-builder | loop-shipper | loop-reviewer | loop-contract-reviewer) ;;
   issue-publisher)
     p=$(jq -r '.tool_input.prompt // empty' <<<"$input")
-    for d in $(grep -oE '(/[^[:space:]`"()]+)+' <<<"$p" | xargs -n1 dirname | sort -u); do grep -lq DRAFT-OK "$d"/review-*.md 2>/dev/null && exit 0; done
+    for d in $(grep -oE '(/[^[:space:]`"()]+)+' <<<"$p" | sed -E 's#/[^/]*$##' | sort -u); do grep -lq DRAFT-OK "$d"/review-*.md 2>/dev/null && exit 0; done
     echo "Refused: issue-publisher without a reviewed draft: its drafts dir holds a \`DRAFT-OK\` review-<c>.md (/issue step 2)." >&2; exit 2 ;;
   *) exit 0 ;;
 esac

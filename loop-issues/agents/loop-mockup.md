@@ -18,6 +18,6 @@ is one row of the output table
 a mockup screen without a capture → its row classed `blocked`; a screen
 whose newer validated mockup sits in another lot of the run
 (`<run dir>/issue-*/mockups/`) → `superseded`; one the repo's design doc (natalia:
-`apps/webapp/DESIGN.md`) or the lot's declared gaps (`mr-description.md`,
-`ship-*.md` beside `mockups/`) settle → `declared`; neither is `in-lot`. Then
+`apps/webapp/DESIGN.md`, `PRODUCT.md`), the issue's text (`issue.md`) or the lot's declared gaps (`mr-description.md`,
+`ship-*.md` beside `mockups/`) settle, even against the mockup → `declared`; neither is `in-lot`. Then
 `<output>.done`, and ONE line: `DIFFS <output>` or `MATCH <output>`.

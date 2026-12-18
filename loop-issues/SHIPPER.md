@@ -161,7 +161,7 @@ the `run-base:` line, the `ci/check` and flaky logs (none: no reds), the pass, `
    `QA-READY <qa-handoff.md>`.
    Stack cannot start → end `BLOCKED <close.md>`.
 
-## Phase `publish` — the closing, after the QA verdict handed in your prompt
+## Phase `publish` — the closing, after the QA verdict handed in your prompt; none → end `BLOCKED`, nothing posted
 
 The stack is the one of `qa-stack.md`: one `curl` probe proves it;
 dead → `slot.sh qa-down` then `qa-up` again from the launch pack,

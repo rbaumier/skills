@@ -2,12 +2,10 @@
 # Mechanical checks of the loop; exit 2 = refused, reason on stderr.
 # Exit 1 = forge or usage error, never a refusal.
 #   check.sh issue <gh|glab> <project> <n> <template section>…
-#     LOOP_INTEGRATED="<n>…": blockers merged into the run's integration
-#     branch, still open on the forge until the closing MR, count as done.
 #   check.sh contract <contract.md>   LOOP_FRONTEND (ERE): front lot → each Besoin owes an e2e/ test.
 #     Run in the repo; LOOP_BASE (default HEAD): the ref Impact e2e paths must exist on.
 #   check.sh overlap <new contract.md> <in-flight contract.md>…
-#   check.sh tests <contract.md> <base ref>   the pack's test guard and the queue's format and comply-added, in the worktree.
+#   check.sh tests <contract.md> <base ref>   the pack's test guard, format and comply-added, in the worktree.
 set -uo pipefail
 refuse() { echo "$1" >&2; exit 2; }
 
@@ -36,7 +34,6 @@ case ${1:-} in
         refuse "outside template"
     done
     for blocker in $(grep -oiE '(blocked by|bloquée? par) #[0-9]+' <<<"$body" | grep -oE '[0-9]+$'); do
-      [[ " $(tr -d "#" <<<"${LOOP_INTEGRATED:-}") " == *" $blocker "* ]] && continue
       open=$(issue_json "$forge" "$project" "$blocker" | jq -r .open) || exit 1
       [ "$open" = true ] && refuse "blocked by #$blocker"
     done
@@ -110,7 +107,7 @@ case ${1:-} in
       git diff -U0 "$base...HEAD" -- "$f" | grep '^-[^-]' | grep -E '(^|[^.[:alnum:]_])expect\(|assert' >/dev/null &&
         ! grep -qF "$f::" <<<"$listed" && refuse "$f drops an assertion without its ::<test> line in Tests modifiés"
     done < <(git diff -M --name-status "$base...HEAD")
-    # The merge queue's format and added-line comply checks, where the repo has them (natalia: ci/lib/merge).
+    # The format and added-line comply checks, where the repo has them.
     top=$(git rev-parse --show-toplevel)
     [ -x "$top/ci/lib/comply-added" ] || exit 0
     for lane in $(git diff --name-only "$base...HEAD" | "$top/ci/lib/frontend-lanes"); do

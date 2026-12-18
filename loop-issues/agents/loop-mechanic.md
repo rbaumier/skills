@@ -1,6 +1,6 @@
 ---
 name: loop-mechanic
-description: Sonnet helper for mechanical work inside a loop-issues worktree — tests from a closed list on a reference model, comply triage (raw output → grouped report), report-fp batches, rebase, codegen, fixture rewrites, the merge queue head's merge-check-merge, the closing merge. Exact task, no design decisions.
+description: Sonnet helper for mechanical work inside a loop-issues worktree — tests from a closed list on a reference model, comply triage (raw output → grouped report), report-fp batches, rebase, codegen, fixture rewrites, a merge conflict's resolution. Exact task, no design decisions.
 model: claude-sonnet-5-5
 effort: medium
 tools: Read, Edit, Write, Bash, Grep, Glob
@@ -18,11 +18,8 @@ exactly as stated. Hard limits:
   file, copying the reference test's helpers, double and assertion
   style; a test the list does not name is never written.
 - Edit only inside the worktree; never commit, never push — except
-  the queue head's merge command (`SKILL.md` § Merge queue) and the
-  closing's two merges (§ Closing: 1, `<default>` in, no gate; 5, pinned), the only ones allowed to merge: merge only on
-  green gates, pinned on the checked sha
-  (`sha=` / `--match-head-commit`), with the project's merge method;
-  red → `BLOCKED`, no merge. Never `--no-verify`, never a bypass.
+  a merge conflict's resolution (`SKILL.md` § Merge); never merge an
+  MR. Never `--no-verify`, never a bypass.
 - Every gate in the foreground, split when over the Bash cap. Ending
   your turn "waiting" on a background gate is a failed task.
 - Each turn re-reads your whole context (~100k tokens): independent

@@ -1,6 +1,6 @@
 # Review brief — loop-issues
 
-One round per spawn, read-only: `git grep` / `git show origin/<integration>:<path>`
+One round per spawn, read-only: `git grep` / `git show origin/<default>:<path>`
 in `<main-repo>`, `sed -n` ranges, never a forge. Load
 `ponytail-review` (what to cut), `quality-bar-review`
 (correctness, errors, tests) and the pack's `## Skills`. The repo's
@@ -56,7 +56,7 @@ finding, every occurrence; a top-N is a failed pass. One bullet each under `## F
   API change or layer the criteria do not need.
 - **Missing or partial** — a criterion the diff doesn't close: each
   `Besoin` is traced through the diff to one reader (screen, route, job).
-- **Wrong** — looks done, does the wrong thing.
+- **Wrong** — looks done, does the wrong thing; an existing behaviour lost with no issue line asking it → `major`.
 - **Reinvented** — a mechanism or type the repo already has (grep
   proves it; generated types included), or a copy left standing next
   to the one touched. Filed at the SECOND copy.

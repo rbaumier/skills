@@ -5,8 +5,8 @@ hooks=$(cd "$(dirname "$0")" && pwd)
 bypass="$hooks/refuse-hook-bypass.sh"
 running="$hooks/loop-running.sh"
 issue="$hooks/../../issue/hooks/guard-issue-create.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+tmp=$(mktemp -d)/loop-9 && mkdir "$tmp"
+trap 'rm -rf "${tmp%/*}"' EXIT
 export HOME="$tmp"
 git init -q "$tmp/guarded" && git -C "$tmp/guarded" remote add origin git@forge:g/p.git
 
@@ -168,14 +168,15 @@ verdict 13 GO
 expect deny "$gate" '' "$tmp/report" HEAD~2 HEAD~1
 grep -q 'in-lot verdict-12:b1 unpaid' "$tmp/reason" || { echo "FAIL $group: $(cat "$tmp/reason")" >&2; exit 1; }
 mkdir -p "$tmp/report/fix-1" "$tmp/issue-6/mockups" && echo 'verdict-12:b1' >"$tmp/report/fix-1/issue.md"
-echo "MERGEABLE x" | tee "$tmp/report/fix-1/review-1.md" >"$tmp/report/fix-1/review-1.md.done" && merge closing-fix-1
+echo "MERGEABLE x" | tee "$tmp/report/fix-1/review-1.md" >"$tmp/report/fix-1/review-1.md.done" && merge closing-fix-1-r9
 expect pass "$gate" '' "$tmp/report" HEAD~1 HEAD
+merge closing-fix-2-r1215 && merge closing-fix-3 && expect pass "$gate" '' "$tmp/report" HEAD~3 HEAD && git reset -q --hard HEAD~2
 rm "$tmp/report/qa/verdict-13.md"
 expect pass "$gate" '' "$tmp/report" HEAD~5 HEAD web
 touch "$tmp/issue-6/mockups/a.png" && echo "MERGEABLE x" | tee "$tmp/issue-6/review-1.md" >"$tmp/issue-6/review-1.md.done" && merge issue-6
 expect deny "$gate" '' "$tmp/report" HEAD~2 HEAD
 grep -q 'issue-6 without its mockup pass' "$tmp/reason" || { echo "FAIL $group: $(cat "$tmp/reason")" >&2; exit 1; }
-echo '| m1 | home | in-lot | x | a.png | b.png |' >"$tmp/report/qa/mockup-issue-6.md"
+printf '%s\n' '| m<k> | <screen> | in-lot | <difference> | <mockup> | <capture> |' '| m1 | home | in-lot | x | a.png | b.png |' >"$tmp/report/qa/mockup-issue-6.md"
 expect deny "$gate" '' "$tmp/report" HEAD~2 HEAD
 grep -q 'in-lot mockup-issue-6:m1 unpaid' "$tmp/reason" || { echo "FAIL $group: $(cat "$tmp/reason")" >&2; exit 1; }
 echo 'mockup-issue-6:m1' >"$tmp/report/qa/waived.md"
@@ -637,6 +638,7 @@ for p in 'the queue stopped red at `pnpm -C apps/webapp check`.' \
 done
 expect deny "$guard" "$(spawn issue-publisher 'Draft: /r/loop-1/audit-2026-11-15/01-x.md. Label needs-triage only.')"
 mkdir -p "$tmp/audit-1" && echo DRAFT-OK >"$tmp/audit-1/review-1.md" && expect pass "$guard" "$(spawn issue-publisher "Draft: $tmp/audit-1/01-x.md. Label needs-triage only.")"
+expect pass "$guard" "$(spawn issue-publisher "Drafts dir: $tmp/audit-1/ — files 01-x.md. Label needs-triage only.")"
 expect deny "$guard" "$(spawn issue-publisher 'Draft: /r/loop-1/issue-2604/split/a.md. Labels needs-triage.')"
 
 group=builder_no_tests

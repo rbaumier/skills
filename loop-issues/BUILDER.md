@@ -130,12 +130,13 @@ an `## Écarts au plan` line, never an edit of `contract.md`.
 
 - Slice 1 creates the worktree:
   ```bash
-  git fetch origin <integration>
+  git fetch origin <default>
   wt=../<repo>-worktrees/slot-<s>
-  [ -d "$wt" ] || git worktree add -q --detach "$wt" origin/<integration>
+  [ -d "$wt" ] || git worktree add -q --detach "$wt" origin/<default>
   case "$wt" in */<repo>-worktrees/slot-[0-9]*) ;; *) echo "refused: wt=$wt"; exit 1;; esac
   [ -d "$wt" ] && [ "$(git -C "$wt" rev-parse --show-toplevel)" != "$(git rev-parse --show-toplevel)" ] || exit 1
-  git -C "$wt" reset -q --hard && git -C "$wt" clean -fdq && git -C "$wt" switch -q -C agent/issue-<n> origin/<integration>
+  git -C "$wt" reset -q --hard && git -C "$wt" clean -fdq && git -C "$wt" switch -q -C agent/issue-<n> origin/<default>
+  for l in $(git -C "$wt" ls-files '*pnpm-lock.yaml'); do pnpm -C "$wt/${l%pnpm-lock.yaml}" install --frozen-lockfile --prefer-offline; done
   ```
   Each line runs as its own command; a failed `fetch` stops here (rerun
   it, sandbox disabled on an ssh refusal), never the next line. `reset
@@ -191,9 +192,9 @@ an `## Écarts au plan` line, never an edit of `contract.md`.
   (`--features test-util` when the crate declares it; `pnpm
   check` for a front package) is your compiler loop, and it compiles
   the tests too. No test run, `ship` included: every test, e2e included, runs in `ci/check`,
-  on `<integration>`, in the lane; `/verify` does not apply to a lot; a test the contract requires run once (`hostile_probe` writing `survivors.txt`) is a `## Mechanic` task. `cargo clean`, mass `touch`,
+  on `<default>`, in the lane; `/verify` does not apply to a lot; a test the contract requires run once (`hostile_probe` writing `survivors.txt`) is a `## Mechanic` task. `cargo clean`, mass `touch`,
   `CARGO_INCREMENTAL=0` banned. No `comply` of your own (the pack runs it on the range), except
-  `comply rules comment-max-words,comment-max-block-words,no-raw-invisible-character <file>` on each
+  `comply rules comment-max-words,comment-max-block-words,no-raw-invisible-character <file>` (one path per call) on each
   file before its commit (your lines paid) and the final `ship`: comply on its fix's files, each finding on a line its commit adds paid.
   The repo's formatters on the touched packages before every
   commit, `ship` included: a formatting red found at `deliver` costs
@@ -205,16 +206,16 @@ an `## Écarts au plan` line, never an edit of `contract.md`.
   exists now (symbols, files), what the next slice must know, écarts
   so far, `## Skills` (`<skill> — <trigger> — <decision it
   changed>`), `## Mechanic` when tasks remain, ≤ 25 lines. End: `SLICED <k> <slice-k.md>`. The last slice
-  ends the same way once `check.sh tests <contract.md> origin/<base>` exits 0; the orchestrator spawns `pack`.
+  ends the same way once, after its last commit, `check.sh tests <contract.md> origin/<base>` exits 0; the orchestrator spawns `pack`.
 
 ## Phase `ship <r>` — after review round `r`
 
 A `close.md`, a red line and its log, a QA verdict or a `mockup-*.md` in your prompt instead of a
 review: create the worktree as slice 1 does (from
-`origin/<integration>`), fix every row the closing attributes to your
+`origin/<default>`), fix every row the closing attributes to your
 lot (a `#closing-fix-<k>`: its group) (or refute it with the code line and the evidence file; a
 refutation with no line is a fix; a row contradicting a rule the
-user validated is refuted citing that rule, never coded), and nothing else; each QA row fixed adds its reproducing test (§ build's quoted rule)
+user validated is refuted citing that rule, never coded), and nothing else, undoing no merged fix lot (`grep -l <file> <report-dir>/../fix-*/diff.patch` → its `contract.md` first); each QA row fixed adds its reproducing test (§ build's quoted rule)
 with its `broken gesture` as an `## Écarts au plan` line, a
 pre-existing finding is a `## Constats non payés` line. The contract's `Tests modifiés` still bounds
 the tests you may touch, a test outside it is a `## Écarts au plan`
@@ -270,5 +271,5 @@ in full (prose, `à valider :`, visual, `Closes #<n>`, the `<details>`
 block, capture placeholders `<!-- capture: <screen> -->`), then
 `ship-<r>.md`: disposition table, comply decisions (fix paid / FP
 groups with reasons), Breaker map or skip, captures list, écarts, flags,
-`## Not converged`. Before `SHIPPED <ship-<r>.md>`,
+`## Not converged`. Before `SHIPPED <ship-<r>.md>`, after the last commit,
 `~/.claude/skills/loop-issues/hooks/check.sh tests <contract.md> origin/<base>` exits 0 (the pack runs the same).

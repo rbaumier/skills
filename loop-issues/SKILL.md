@@ -109,7 +109,12 @@ previous run's Step 0 — repo docs/config only (CLAUDE.md, `package.json` scrip
   Rust: `CARGO_TARGET_DIR` stays unset, in every spawn and every
   gate: `cargo` goes through the `mbx` shim, which gives each
   worktree its managed target (linked as `apps/api/target`),
-  restores compiled work from its store and prunes it itself. Never
+  restores compiled work from its store and prunes it itself. That
+  target lives on `/Volumes/builds`, unindexed; a plain `target`
+  directory in a worktree escapes mbx and fills the main disk. `cargo`
+  links it when there is none, `MBX_DISABLE=1` included
+  (`~/.local/bin/mbx-linked`), never over a plain one: delete that one
+  while no process runs in the worktree. Never call `~/.cargo/bin/cargo`. Never
   a `build-cache-*` nor a `target-slot-*`, never a `CARGO_TARGET_DIR`
   in a spawn prompt. `ci/check` refusing to run for want of mbx →
   `mbx doctor`. Artefacts that error on their own (E0463, E0460, a
@@ -153,7 +158,7 @@ previous run's Step 0 — repo docs/config only (CLAUDE.md, `package.json` scrip
   (IdP, CORS preflight from a slot's console origin);
   `<main-repo>/.claude/skills/verify/` is authoritative when present. The values
   `hooks/slot.sh` takes, each read off the launch pack: the disk
-  threshold in GB (none named → 20, the one place this default
+  threshold in GB (none named → 10, the one place this default
   lives), the test clone sweep command (none → `-`), the slot's env
   block (`KEY=value` lines, slot substituted), the schema-mismatch
   signal (an ERE on the gate's output) and its database recreation
@@ -244,7 +249,7 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    slot or `held:`, and a `run-base:` line → the closing (§ Closing);
    else end your turn, the watchdog re-polls.
 
-2. **Lock** — write `<report-dir>/issue.md` (title, body, labels): every
+2. **Lock** — write `<report-dir>/issue.md` (title, body, labels, then under `## Décisions` each non-system comment opening « Décision : », which outranks the body): every
    phase reads it, never the forge. Autonomous: `ready-for-agent` → `picked-by-agent`.
    Write the launch pack's env block, slot substituted, to
    `<worktrees dir>/slot-<s>.env` (beside the worktree, never in
@@ -366,7 +371,7 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    git -C "$wt" reset -q --hard && git -C "$wt" clean -fdq && git -C "$wt" switch -q --detach
    git branch -D agent/issue-<n> 2>/dev/null
    # Slot's mbx target (Rust repo): the next lot restores from the store, never cold.
-   mbx cache remove "$wt/<cargo workspace root>" && mbx gc --max-size 40GiB
+   mbx cache remove "$wt/<cargo workspace root>" && mbx gc
    # The checkout's gates model, named as ci/check derives it (repo with GATES_DATABASE_URL only),
    # and its `_p…` clones: nothing reclaims them once the model is gone.
    [ -n "${GATES_DATABASE_URL:-}" ] && m="${GATES_DATABASE_URL##*/}_$(printf %s "$wt" | shasum -a 256 | cut -c1-12)" &&
@@ -411,7 +416,7 @@ watchdog, one line `🐢 disk — <stderr> — free disk space, then
    `<path:line> — <constat>` matches one already closed `— #<m>` →
    `[x] … — déjà #<m>`, never filed. The rest, grouped by related
    findings, become drafts per § Body template of
-   `~/.claude/skills/issue/SKILL.md` in
+   `~/.claude/skills/issue/SKILL.md` and its `SCOPER.md` steps 4-5, self-checked on its `REVIEWER.md` before `DONE`, in
    `<report-root>/audit-<UTC date>/`; the mechanic ends `DONE
    <report-root>/audit-<UTC date>/`. Then you append `audited` to the
    registry and run `/issue` step 2's review on that dir: per round ONE
@@ -495,7 +500,7 @@ passes until 5:
    `ci/check`, at its exit `ci/e2e HEAD <the e2e specs added or
    modified over lane-head:'s range> --repeat-each 3` (none: skipped),
    each its own `run_in_background` command (one after `ci/check` in its shell never runs), logs `<closing>/check-<pass>.log` and
-   `<closing>/flaky-<pass>.log`. The second's exit wakes you: re-spawn the phases that ended `BLOCKED gate`. Lists every red; replays only what changed. Beside it, ONE
+   `<closing>/flaky-<pass>.log`. The second's exit wakes you: re-spawn the phases that ended `BLOCKED gate` (another run's gate: ONE `run_in_background` until-loop until no `ci/(check|e2e)` for 3 min, then all at once). Lists every red; replays only what changed. Beside it, ONE
    Monitor (`timeout_ms` 1200000, re-armed at expiry, TaskStop at the
    pass's verdict, `CLOSED` or replay): `hooks/reds.sh <closing>/reds-<pass>.seen <lane worktree>/e2e` on both
    logs and `<closing>/qa/reds-<pass>.md`; each event → 4 at once. Either log without
@@ -504,7 +509,7 @@ passes until 5:
    `run-base:` line, N = slots the run used (≥ 1), the pass,
    `closing` once asked:
    - `QA-READY <qa-handoff.md>` → `loop-qa` (handed `qa/reds-<pass>.md`) → verdict.
-     At the verdict, `merge-gate.sh --dry-run` (step 5's arguments): per `without its mockup pass` line,
+     At the verdict, `merge-gate.sh --dry-run <step 5's arguments> 2>&1 | grep 'without its mockup pass'` (never `tail`): per line,
      ONE `loop-mockup` → `<closing>/qa/mockup-<its report dir name>.md`, that pass, never at publish. `ABORTED` → `slot.sh qa-down`, brake, `close` again, same
      pass.
    - `CLOSED <close.md>`: nothing to verify or break; the lane waits for a merge.
@@ -518,7 +523,7 @@ passes until 5:
    lot in flight: a lot once that one merges, its fix likely shared), `#closing-fix-<k>`, `<k>`
    across passes, each at `ship` at once in its own slot (step 2's env
    file, BUILDER.md slice 1's worktree), branch
-   `agent/closing-fix-<k>[-<run>]` (`<run>` holds a letter) from `origin/<default>`, report dir
+   `agent/closing-fix-<k>-r<n>` (`<n>`: the report root's name past `loop-`; `merge-gate.sh` ignores any other) from `origin/<default>`, report dir
    `<closing>/fix-<k>` with `issue.md` = its rows (`merge-gate.sh` reads them; a gate red: its line), `contract.md` = `## Tests modifiés`; handed
    paths and row ids (`<file stem>:<row>`), no row text (tests: BUILDER.md § ship). Pack (test
    guard), replay (below; red → `ship`, no review), review handed `replay.log` (MERGEABLE: its `ship` fixes nothing more, its minors and nits under `## Constats non payés`, no new round), deliver, merge like any lot; step 4 checks
@@ -535,7 +540,7 @@ passes until 5:
    `qa-stack.md`), the `run-base:`/`closing:`/`lane-head:` lines,
    free slot 1. Summary line
    `🏁 <default> @ <that sha>, <k> lots`, then `<closing>/a-trancher.md` (`publish` writes it) pasted whole, plus each « corriger / accepter » criterion the loop settled, and `Décidé` lines; a defect named there is already an issue (step 4's audit), classed as the verdict classes it (in-lot / pre-existing), never written as fixed while its fix is off `<default>`. `ci/publish`,
-   `ci/deploy`: user's go only, after that 🏁.
+   `ci/deploy`: user's go only, after that 🏁, itself only once `merge-gate.sh` exits 0 (no verdict = `missing QA GO`; a request for speed waives no QA).
 
 ## Slowness is yours
 
@@ -629,6 +634,9 @@ needed>`, never buried in a relay line. Every brake handled is one line `🔧 <c
 - Only user interruption ends the loop, the summary line of an
   issue named in the invocation, or the disk, model and drained
   stops (§ The loop, Step 0); every way run
-  `~/.claude/skills/loop-issues/hooks/loop-running.sh stop` first. The
+  `~/.claude/skills/loop-issues/hooks/loop-running.sh stop` first, then
+  (Rust repo) `mbx cache remove <worktree>/<cargo workspace root>` on each
+  worktree of this run no process runs in (`pgrep -f <worktree>`): mbx keeps
+  their targets without an age limit. The
   acknowledging reply ends with `💡 /reflect — miner ce run pour des
   deltas de skills`.
